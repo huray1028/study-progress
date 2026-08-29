@@ -99,6 +99,13 @@ body{
 }
 #search:focus{border-color:var(--ink-cyan);}
 #search::placeholder{color:var(--text-faint);}
+.sr-only{
+  position:absolute;
+  width:1px;height:1px;
+  padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0,0,0,0);
+  white-space:nowrap;border:0;
+}
 .search-icon{
   position:absolute;
   left:12px;
@@ -171,6 +178,12 @@ body{
   background:currentColor;
 }
 .tab-btn:hover{border-color:var(--ink-cyan);color:var(--text-primary);}
+.tab-btn:focus-visible,
+#search:focus-visible,
+.result-item:focus-visible{
+  outline:2px solid var(--ink-cyan);
+  outline-offset:2px;
+}
 .tab-btn.active{
   background:var(--bg-panel-2);
   color:var(--text-primary);
@@ -216,6 +229,7 @@ body{
   border-radius:2px;
 }
 
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
 table{width:100%;border-collapse:collapse;font-size:12.5px;}
 th,td{
   text-align:left;
@@ -300,6 +314,7 @@ ul.meaning-list li b{color:var(--ink-cyan);font-weight:600;}
   gap:14px;
   margin-top:10px;
 }
+.identity-grid{grid-template-columns:1fr;}
 @media(max-width:640px){.subgrid{grid-template-columns:1fr;}}
 .subgrid .box{
   background:var(--bg-panel-2);
@@ -308,6 +323,24 @@ ul.meaning-list li b{color:var(--ink-cyan);font-weight:600;}
   padding:12px 14px;
 }
 .subgrid .box .box-title{font-size:11px;color:var(--text-faint);margin-bottom:6px;letter-spacing:0.03em;}
+.physical-derivation{
+  margin-top:12px;
+  padding-top:10px;
+  border-top:1px dashed var(--grid-line-strong);
+  font-size:12.5px;
+  color:var(--text-muted);
+}
+.physical-derivation strong{color:var(--text-primary);font-weight:600;}
+.physical-derivation p{margin:6px 0 0;}
+.derivation-heading{color:var(--text-primary);font-weight:600;}
+.derivation-step{
+  margin:8px 0;
+  padding:8px 10px;
+  border-left:3px solid currentColor;
+  background:rgba(255,255,255,0.025);
+  overflow-x:auto;
+  color:var(--text-primary);
+}
 
 .tag-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
 .tag{
@@ -377,8 +410,9 @@ footer{
     </div>
     <div class="search-wrap">
       <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input id="search" type="text" placeholder="查詢關鍵字，例如：行列式、通量、null identity、球座標...">
-      <div id="search-results"></div>
+      <label class="sr-only" for="search">查詢向量分析筆記</label>
+      <input id="search" type="search" autocomplete="off" aria-controls="search-results" aria-expanded="false" placeholder="查詢關鍵字，例如：行列式、通量、null identity、球座標...">
+      <div id="search-results" role="listbox" aria-label="搜尋結果"></div>
     </div>
     <div class="tabs" id="tabs">
       <button class="tab-btn active" data-target="overview" style="color:var(--overview-color)"><span class="dot"></span>總覽比較</button>
@@ -396,9 +430,9 @@ footer{
   <!-- ========== OVERVIEW ========== -->
   <div class="op-page active" id="page-overview">
 
-    <div class="panel" id="ov-table">
+    <div class="panel" id="ov-table" data-search="總覽比較 梯度 散度 旋度 gradient divergence curl 作用對象 輸出結果 符號 積分定理 原始定義">
       <h2>總覽表</h2>
-      <table>
+      <div class="table-wrap"><table>
         <thead>
           <tr><th></th><th class="col-grad">Gradient</th><th class="col-div">Divergence</th><th class="col-curl">Curl</th></tr>
         </thead>
@@ -411,7 +445,7 @@ footer{
           <tr><td>一句話意涵</td><td>最陡上升方向與速率</td><td>這一點是不是源頭或凹陷</td><td>這一點附近會不會讓東西繞著轉</td></tr>
           <tr><td>計算方式</td><td>直接偏微分（最簡單）</td><td>直接偏微分後相加</td><td>行列式展開（最複雜）</td></tr>
         </tbody>
-      </table>
+      </table></div>
     </div>
 
     <div class="panel" data-search="維度關係 邊界 內部 斯托克斯定理 散度定理 牛頓萊布尼茲 積分定理 對照">
@@ -431,25 +465,43 @@ footer{
       <p style="font-size:13px;color:var(--text-muted);margin-top:14px;">三個定理都是同一邏輯的不同維度版本：<b style="color:var(--text-primary)">在某個範圍的邊界上量出來的總量，等於這個範圍內部某種微分量的積分總和。</b></p>
     </div>
 
-    <div class="panel" data-search="null identity 恆等式 旋度的散度 梯度的旋度 保守場 無磁單極">
+    <div class="panel" data-search="null identity 恆等式 旋度的散度 梯度的旋度 保守場 無磁單極 物理推導 物理直覺">
       <h2>Null Identity（兩個恆等於零的關係式）</h2>
-      <div class="subgrid">
+      <div class="subgrid identity-grid">
         <div class="box">
           <div class="box-title" style="color:var(--grad-color)">恆等式一</div>
           <div class="formula-box small">$\nabla\times(\nabla V)=0$</div>
           <div style="font-size:12.5px;color:var(--text-muted);">梯度場永遠無旋 → 這是保守場（電場、重力場）可以定義位能的數學基礎。</div>
+          <div class="physical-derivation">
+            <div class="derivation-heading">推導（卡氏座標）</div>
+            <p>設 $V=V(x,y,z)$。先寫出梯度：$\nabla V=\dfrac{\partial V}{\partial x}\hat a_x+\dfrac{\partial V}{\partial y}\hat a_y+\dfrac{\partial V}{\partial z}\hat a_z$。</p>
+            <p>再對這個向量取旋度並展開：</p>
+            <div class="derivation-step" style="color:var(--grad-color)">$$\begin{aligned}\nabla\times(\nabla V)={}&\left(\frac{\partial^2V}{\partial y\partial z}-\frac{\partial^2V}{\partial z\partial y}\right)\hat a_x\\&+\left(\frac{\partial^2V}{\partial z\partial x}-\frac{\partial^2V}{\partial x\partial z}\right)\hat a_y\\&+\left(\frac{\partial^2V}{\partial x\partial y}-\frac{\partial^2V}{\partial y\partial x}\right)\hat a_z\end{aligned}$$</div>
+            <p>若 $V$ 的二階偏導數連續，混合偏導數可以交換順序，例如 $\dfrac{\partial^2V}{\partial y\partial z}=\dfrac{\partial^2V}{\partial z\partial y}$。所以三個括號各自都是 0：</p>
+            <div class="derivation-step" style="color:var(--grad-color)">$$\nabla\times(\nabla V)=0\hat a_x+0\hat a_y+0\hat a_z=0$$</div>
+            <p><strong>核心原因：</strong>每一項都是同一個二階偏導數，只是微分順序相反；可交換時便兩兩相消。</p>
+          </div>
         </div>
         <div class="box">
           <div class="box-title" style="color:var(--div-color)">恆等式二</div>
           <div class="formula-box small">$\nabla\cdot(\nabla\times\vec A)=0$</div>
           <div style="font-size:12.5px;color:var(--text-muted);">旋度場永遠無散 → 這是磁場 $\nabla\cdot\vec B=0$（無磁單極）的數學基礎。</div>
+          <div class="physical-derivation">
+            <div class="derivation-heading">推導（卡氏座標）</div>
+            <p>設 $\vec A=A_x\hat a_x+A_y\hat a_y+A_z\hat a_z$。先取旋度，再對結果取散度：</p>
+            <div class="derivation-step" style="color:var(--div-color)">$$\begin{aligned}\nabla\cdot(\nabla\times\vec A)={}&\frac{\partial}{\partial x}\left(\frac{\partial A_z}{\partial y}-\frac{\partial A_y}{\partial z}\right)\\&+\frac{\partial}{\partial y}\left(\frac{\partial A_x}{\partial z}-\frac{\partial A_z}{\partial x}\right)\\&+\frac{\partial}{\partial z}\left(\frac{\partial A_y}{\partial x}-\frac{\partial A_x}{\partial y}\right)\end{aligned}$$</div>
+            <p>把它整理成同一個分量的二階偏導數：</p>
+            <div class="derivation-step" style="color:var(--div-color)">$$\begin{aligned}={}&\left(\frac{\partial^2A_z}{\partial x\partial y}-\frac{\partial^2A_z}{\partial y\partial x}\right)+\left(\frac{\partial^2A_y}{\partial z\partial x}-\frac{\partial^2A_y}{\partial x\partial z}\right)\\&+\left(\frac{\partial^2A_x}{\partial y\partial z}-\frac{\partial^2A_x}{\partial z\partial y}\right)=0\end{aligned}$$</div>
+            <p>前提是 $A_x,A_y,A_z$ 的二階偏導數連續，所以混合偏導數能交換順序。每一對括號便相消，得到 $\nabla\cdot(\nabla\times\vec A)=0$。</p>
+            <p><strong>核心原因：</strong>和上面完全相同：展開後每一項都能找到「微分順序相反」的另一項。</p>
+          </div>
         </div>
       </div>
     </div>
 
     <div class="panel" data-search="為0時的名稱 critical point stationary point solenoidal field irrotational field conservative field 螺線場 無旋場 保守場 英文名稱">
       <h2>算子為 0 時的英文特別名稱</h2>
-      <table>
+      <div class="table-wrap"><table>
         <thead>
           <tr><th>條件</th><th>英文名稱</th><th>意義</th></tr>
         </thead>
@@ -470,7 +522,7 @@ footer{
             <td>無旋場，也稱 conservative field（保守場）——無旋場必可寫成某純量場的梯度；靜電場 $\vec E$ 永遠是 irrotational</td>
           </tr>
         </tbody>
-      </table>
+      </table></div>
     </div>
 
     <div class="panel" data-search="記憶口訣 排序 難度 爬坡 冒東西 轉圈">
@@ -748,9 +800,30 @@ footer{
 const tabBtns = document.querySelectorAll('.tab-btn');
 const pages = document.querySelectorAll('.op-page');
 function activateTab(target){
-  tabBtns.forEach(b=>b.classList.toggle('active', b.dataset.target===target));
-  pages.forEach(p=>p.classList.toggle('active', p.id==='page-'+target));
+  tabBtns.forEach(b=>{
+    const active = b.dataset.target===target;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', active);
+  });
+  pages.forEach(p=>{
+    const active = p.id==='page-'+target;
+    p.classList.toggle('active', active);
+    p.setAttribute('aria-hidden', !active);
+  });
 }
+tabBtns.forEach((btn, index)=>{
+  btn.setAttribute('role','tab');
+  btn.setAttribute('aria-controls','page-'+btn.dataset.target);
+  btn.setAttribute('aria-selected', btn.classList.contains('active'));
+  btn.addEventListener('keydown', e=>{
+    if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
+    e.preventDefault();
+    const next = e.key==='Home' ? 0 : e.key==='End' ? tabBtns.length-1 : (index + (e.key==='ArrowRight' ? 1 : -1) + tabBtns.length) % tabBtns.length;
+    tabBtns[next].focus();
+    activateTab(tabBtns[next].dataset.target);
+  });
+});
+pages.forEach(p=>{p.setAttribute('role','tabpanel'); p.setAttribute('aria-hidden', !p.classList.contains('active'));});
 tabBtns.forEach(btn=>{
   btn.addEventListener('click', ()=>activateTab(btn.dataset.target));
 });
@@ -779,13 +852,19 @@ const index = buildIndex();
 
 searchInput.addEventListener('input', ()=>{
   const q = searchInput.value.trim().toLowerCase();
-  if(!q){ resultsBox.classList.remove('open'); resultsBox.innerHTML=''; return; }
+  if(!q){
+    resultsBox.classList.remove('open');
+    resultsBox.innerHTML='';
+    searchInput.setAttribute('aria-expanded','false');
+    return;
+  }
   const matches = index.filter(it => it.keywords.includes(q) || it.snippet.toLowerCase().includes(q));
   if(matches.length===0){
-    resultsBox.innerHTML = '<div class="no-result">找不到符合「'+searchInput.value+'」的內容</div>';
+    resultsBox.innerHTML = '<div class="no-result"></div>';
+    resultsBox.firstElementChild.textContent = '找不到符合「'+searchInput.value+'」的內容';
   } else {
     resultsBox.innerHTML = matches.slice(0,12).map((m,i)=>{
-      return '<div class="result-item" data-idx="'+i+'">'+
+      return '<div class="result-item" role="option" tabindex="0" data-idx="'+i+'">'+
         '<span class="result-tag" style="color:'+m.color+';border:1px solid '+m.color+'">'+
           (m.pageId==='overview'?'總覽':m.pageId==='gradient'?'梯度':m.pageId==='divergence'?'散度':'旋度')+
         '</span>'+
@@ -795,25 +874,61 @@ searchInput.addEventListener('input', ()=>{
     resultsBox._matches = matches;
   }
   resultsBox.classList.add('open');
+  searchInput.setAttribute('aria-expanded','true');
 });
 
-resultsBox.addEventListener('click', (e)=>{
-  const item = e.target.closest('.result-item');
-  if(!item) return;
+function chooseSearchResult(item){
   const idx = parseInt(item.dataset.idx,10);
   const match = resultsBox._matches[idx];
+  if(!match) return;
   activateTab(match.pageId);
   resultsBox.classList.remove('open');
+  searchInput.setAttribute('aria-expanded','false');
   searchInput.value='';
   setTimeout(()=>{
     match.el.scrollIntoView({behavior:'smooth', block:'center'});
     match.el.classList.add('highlight-flash');
     setTimeout(()=>match.el.classList.remove('highlight-flash'), 1600);
   }, 80);
+}
+
+resultsBox.addEventListener('click', (e)=>{
+  const item = e.target.closest('.result-item');
+  if(!item) return;
+  chooseSearchResult(item);
+});
+
+resultsBox.addEventListener('keydown', e=>{
+  if((e.key==='Enter' || e.key===' ') && e.target.closest('.result-item')){
+    e.preventDefault();
+    chooseSearchResult(e.target.closest('.result-item'));
+  }
+});
+
+searchInput.addEventListener('keydown', e=>{
+  if(e.key==='Escape'){
+    resultsBox.classList.remove('open');
+    searchInput.setAttribute('aria-expanded','false');
+    return;
+  }
+  if(e.key==='Enter'){
+    const first = resultsBox.querySelector('.result-item');
+    if(first){ e.preventDefault(); chooseSearchResult(first); }
+  }
+});
+
+document.addEventListener('keydown', e=>{
+  if(e.key==='/' && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){
+    e.preventDefault();
+    searchInput.focus();
+  }
 });
 
 document.addEventListener('click', (e)=>{
-  if(!e.target.closest('.search-wrap')) resultsBox.classList.remove('open');
+  if(!e.target.closest('.search-wrap')){
+    resultsBox.classList.remove('open');
+    searchInput.setAttribute('aria-expanded','false');
+  }
 });
 
 // ---- KaTeX render ----
