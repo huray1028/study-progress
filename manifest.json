@@ -1,13 +1,13 @@
 {
-  "name": "讀書進度追縱",
-  "short_name": "讀書進度",
+  "name": "拾光・讀書室 Study Room",
+  "short_name": "拾光讀書室",
   "description": "追蹤課程影片進度、考試倒數、讀書時間、記憶卡與每日任務的個人學習工具",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#faf8f5",
-  "theme_color": "#5b5bd6",
+  "background_color": "#f7f8f4",
+  "theme_color": "#356448",
   "lang": "zh-Hant",
   "categories": ["education", "productivity"],
   "icons": [
