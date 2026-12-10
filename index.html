@@ -1268,6 +1268,7 @@
 })();
 </script>
 <link rel="stylesheet" href="./workspace.css">
+<link rel="stylesheet" href="./learning.css">
 </head>
 <body>
 <div class="app">
@@ -1340,6 +1341,7 @@
 
       <div class="room-banner"><div class="banner-copy"><small>A LITTLE PROGRESS, EVERY DAY</small><h1>專心一點點，<br>離想去的地方近一點。</h1><p>在這裡，找到屬於自己的學習節奏。</p><button class="btn" onclick="document.querySelector('.focus-card').scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('timerStartPauseBtn').focus({preventScroll:true})">進入專注時間 <span aria-hidden="true">↗</span></button></div><svg class="room-art" viewBox="0 0 360 240" fill="none" aria-hidden="true"><circle cx="250" cy="85" r="58" fill="#b8c59b" opacity=".18"/><path d="M100 240V64a70 70 0 0 1 140 0v176" stroke="#b8c59b" stroke-width="1" opacity=".35"/><path d="M170 0v240M100 96h140" stroke="#b8c59b" opacity=".25"/><path d="M0 198c50-68 80-63 126-10 50-82 90-89 147-18 37-29 60-23 87 5v65H0" fill="#4f7056"/><path d="M34 240c57-79 99-64 164-28 52-38 106-39 162-8v36" fill="#71916b"/><path d="M242 186v-63m0 42c-27 0-31-22-31-22 22-4 31 9 31 9m0-8c25-3 30-25 30-25-24 1-30 14-30 14" stroke="#d7dfba" stroke-width="2"/><path d="M227 182h30l-5 27h-20z" fill="#d7dfba"/><rect x="120" y="198" width="66" height="8" rx="2" fill="#d8ddbb"/><rect x="128" y="188" width="59" height="8" rx="2" fill="#a8bd98"/><path d="M112 210h160" stroke="#e3e8cd" opacity=".7"/></svg></div>
       <div class="overview-metrics" id="roomMetrics"></div>
+      <section class="learning-menu" id="learningMenu" aria-label="今天的讀書菜單"></section>
       <div class="section-heading"><div><h2>繼續你的學習</h2><span id="roomCourseCount"></span></div><button class="text-button" onclick="switchView('subjects')">所有科目 ↗</button></div>
       <div class="course-shelf" id="roomCourses"></div>
       <div class="section-heading"><h2>留一段時間給自己</h2><button class="text-button" id="roomPlannerHint" onclick="switchView('planner')">看看這週的安排 →</button></div>
@@ -1526,12 +1528,13 @@
               </div>
             </div>
             <div>
-              <label class="field-label">YouTube 播放清單連結 <span style="color:var(--danger)">*</span></label>
+              <label class="field-label">YouTube 播放清單連結（匯入影片時才需要）</label>
               <input type="text" class="inp" id="newSubjUrl" placeholder="https://youtube.com/playlist?list=...">
             </div>
           </div>
           <div class="btn-row" style="margin-top:14px; align-items:center;">
             <button class="btn primary" id="newSubjSubmitBtn" onclick="submitNewSubject()">自動抓取並建立</button>
+            <button class="btn" onclick="createOfflineStudySubject()">只建立本機科目</button>
             <button class="btn ghost" onclick="toggleAddSubject()">取消</button>
             <span style="font-size:0.76rem; color:var(--sub);" id="addSubjHint"></span>
           </div>
@@ -2662,6 +2665,8 @@ function renderSubjectDetail(){
 
     <div class="detail-tabs">
       <button class="dtab active" data-tab="units" onclick="switchDetailTab('units')">影片清單 ${total}</button>
+      <button class="dtab" data-tab="mastery" onclick="switchDetailTab('mastery')">章節掌握度</button>
+      <button class="dtab" data-tab="mistakes" onclick="switchDetailTab('mistakes')">錯題本</button>
       <button class="dtab" data-tab="cards" onclick="switchDetailTab('cards')">記憶卡${fcStats(key).due? ` <span class="chip accent" style="margin-left:4px;">${fcStats(key).due}</span>`:""}</button>
       <button class="dtab" data-tab="exams" onclick="switchDetailTab('exams')">考試</button>
       <button class="dtab" data-tab="book" onclick="switchDetailTab('book')">教科書</button>
@@ -2687,6 +2692,9 @@ function renderSubjectDetail(){
       <div id="fcPane-${key}"></div>
     </div>
 
+    <div class="dpane" id="dpane-mastery"><div id="learningMastery"></div></div>
+    <div class="dpane" id="dpane-mistakes"><div id="learningNotebook"></div></div>
+
     <div class="dpane" id="dpane-exams">
       <div id="exambox-${key}"></div>
     </div>
@@ -2710,6 +2718,7 @@ function renderSubjectDetail(){
   renderStudyStats(key);
   fcUnitFilter = "all";
   renderFlashcardPane(key);
+  if (typeof renderLearningSubject === 'function') renderLearningSubject(key);
 }
 
 function renderBookPane(key, book){
@@ -4288,6 +4297,7 @@ function exportData(){
     subjectBooks: loadSubjectBooks(), reviewInterval: getReviewInterval(),
     tasks: loadTasks(), flashcards: loadFlashcards(), moods: loadMoods(),
     diary: loadDiary(), roomNotes: localStorage.getItem('studyRoomNotes_v1') || '',
+    learning: StudyLearning.repository(localStorage).read(),
   };
   const blob = new Blob([JSON.stringify(bundle,null,2)], {type:"application/json"});
   const url = URL.createObjectURL(blob);
@@ -4304,34 +4314,41 @@ function importData(evt){
   if (!file) return;
   const reader = new FileReader();
   reader.onload = ()=>{
+    let applyingImport = false;
     try{
       const data = JSON.parse(reader.result);
-      if (data && (data.state || data.examDates || data.customSubjects || data.studyLog)){
-        state = data.state || {};
-        examDates = data.examDates || {};
-        saveCustomSubjectsList(data.customSubjects || []);
-        if (data.studyLog) saveStudyLog(data.studyLog);
-        if (data.subjectOverrides){ subjectOverrides = data.subjectOverrides; saveSubjectOverrides(); }
-        if (data.deletedBuiltins){ deletedBuiltins = data.deletedBuiltins; saveDeletedBuiltins(); }
-        if (data.subjectNotes) saveSubjectNotes(data.subjectNotes);
-        if (data.studyGoals) saveStudyGoals(data.studyGoals);
-        if (data.achievements) saveAchievements(data.achievements);
-        if (data.reviewFlags) saveReviewFlags(data.reviewFlags);
-        if (data.subjectBooks) saveSubjectBooks(data.subjectBooks);
-        if (data.tasks) saveTasks(data.tasks);
-        if (data.flashcards) saveFlashcards(data.flashcards);
-        if (data.moods) saveMoods(data.moods);
-        if (data.diary) saveDiary(data.diary);
-        if (typeof data.roomNotes === 'string') localStorage.setItem('studyRoomNotes_v1', data.roomNotes);
-        if (data.reviewInterval) localStorage.setItem(REVIEW_INTERVAL_KEY, String(data.reviewInterval));
-      } else {
-        state = data;
-      }
-      saveState();
-      saveExamDates();
+      const learningImport = data.learning === undefined ? null : StudyLearning.normalize(data.learning);
+      applyingImport = true;
+      StudyLearning.storageTransaction(localStorage, ()=>{
+        if (data && (data.state || data.examDates || data.customSubjects || data.studyLog)){
+          state = data.state || {};
+          examDates = data.examDates || {};
+          saveCustomSubjectsList(data.customSubjects || []);
+          if (data.studyLog) saveStudyLog(data.studyLog);
+          if (data.subjectOverrides){ subjectOverrides = data.subjectOverrides; saveSubjectOverrides(); }
+          if (data.deletedBuiltins){ deletedBuiltins = data.deletedBuiltins; saveDeletedBuiltins(); }
+          if (data.subjectNotes) saveSubjectNotes(data.subjectNotes);
+          if (data.studyGoals) saveStudyGoals(data.studyGoals);
+          if (data.achievements) saveAchievements(data.achievements);
+          if (data.reviewFlags) saveReviewFlags(data.reviewFlags);
+          if (data.subjectBooks) saveSubjectBooks(data.subjectBooks);
+          if (data.tasks) saveTasks(data.tasks);
+          if (data.flashcards) saveFlashcards(data.flashcards);
+          if (data.moods) saveMoods(data.moods);
+          if (data.diary) saveDiary(data.diary);
+          if (typeof data.roomNotes === 'string') localStorage.setItem('studyRoomNotes_v1', data.roomNotes);
+          if (learningImport) StudyLearning.repository(localStorage).write(learningImport);
+          if (data.reviewInterval) localStorage.setItem(REVIEW_INTERVAL_KEY, String(data.reviewInterval));
+        } else {
+          state = data;
+        }
+        saveState();
+        saveExamDates();
+      });
       location.reload();
     }catch(e){
-      alert("匯入失敗，檔案格式不正確");
+      alert(e.name === 'QuotaExceededError' ? "儲存空間不足，匯入已取消並還原原本資料" : "匯入失敗，請確認備份檔案格式與版本");
+      if (applyingImport) location.reload();
     }
   };
   reader.readAsText(file);
@@ -5778,6 +5795,7 @@ function cmdkKey(e){
 /* ---------- 鍵盤快速鍵 ---------- */
 
 document.addEventListener("keydown", (e)=>{
+  if (document.querySelector('.learning-dialog[open]')) return;
   const tag = (e.target.tagName||"").toLowerCase();
   const typing = tag==="input" || tag==="textarea" || tag==="select" || e.target.isContentEditable;
 
@@ -5829,5 +5847,7 @@ renderMood();
 initPWA();
 </script>
 <script src="./workspace.js"></script>
+<script src="./learning-core.js"></script>
+<script src="./learning-ui.js"></script>
 </body>
 </html>

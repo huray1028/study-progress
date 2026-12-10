@@ -2,13 +2,16 @@
    讓網站在沒有網路的時候也能打開（離線可用）。
    策略：network-first —— 有網路時抓最新版，沒網路時用快取的版本。 */
 
-const CACHE = "study-tracker-v5";
+const CACHE = "study-tracker-v6";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./workspace.css",
   "./workspace.js",
+  "./learning-core.js",
+  "./learning-ui.js",
+  "./learning.css",
   "./icon-192.png",
   "./icon-512.png",
   "./icon-maskable-512.png",

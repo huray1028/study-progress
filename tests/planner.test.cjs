@@ -49,6 +49,8 @@ test('every offline precache asset exists, including the new UI',()=>{
 test('all inline and external application scripts compile',()=>{
   for(const match of html.matchAll(/<script>([^]*?)<\/script>/g)) new vm.Script(match[1]);
   new vm.Script(workspace);
+  new vm.Script(fs.readFileSync('learning-core.js','utf8'));
+  new vm.Script(fs.readFileSync('learning-ui.js','utf8'));
   new vm.Script(fs.readFileSync('sw.js','utf8'));
 });
 test('task names and imported identifiers remain safe inside HTML attributes',()=>{
