@@ -57,4 +57,4 @@ npm test
 
 參考 [Linear](https://linear.app/) 的側欄與資訊層次，以及 [Todoist](https://www.todoist.com/) 的每日任務與規劃思路；畫面與插畫為本專案重新製作。
 
-改版分支：`codex/study-workspace-redesign`。尚未推送、合併或部署至原網站。
+改版開發分支：`codex/study-workspace-redesign`。推送到 `master` 後，GitHub Actions 會自動部署至 [GitHub Pages](https://huray1028.github.io/study-progress/)。
